@@ -17,7 +17,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Confirmar que a tag é a versão do plugin
-        run: grep -qxF " * Version: ${TAG#v}" limite-tentativas-login.php
+        run: |
+          grep -qxF " * Version: ${TAG#v}" limite-tentativas-login.php
       - name: Criar zip
         run: |
           mkdir -p build/limite-tentativas-login
