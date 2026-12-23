@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Limite de Tentativas de Login
  * Description: Ao fim de 5 logins falhados em 15 minutos, bloqueia o login desse IP durante 15 minutos. Sem definições.
- * Version: 1.1.0
+ * Version: 1.1.1
  * Requires at least: 6.0
  * Requires PHP: 8.0
  * Update URI: https://github.com/ipinto-agansiao/limite-tentativas-login
@@ -16,6 +16,7 @@ defined( 'ABSPATH' ) || exit;
 
 const LTL_MAX   = 5;
 const LTL_TEMPO = 15 * MINUTE_IN_SECONDS;
+const LTL_AVISO = 'Demasiadas tentativas falhadas. Tente de novo dentro de 15 minutos.';
 
 // Atualizações a partir das releases do GitHub, como no ig-feed-sync.
 require_once __DIR__ . '/lib/plugin-update-checker/plugin-update-checker.php';
@@ -44,18 +45,33 @@ function ltl_chave_atual(): string {
 }
 
 /**
+ * O IP deste pedido está bloqueado?
+ */
+function ltl_bloqueado(): bool {
+	$chave = ltl_chave_atual();
+	return '' !== $chave && (int) get_transient( $chave ) >= LTL_MAX;
+}
+
+/**
  * Recusa o login de um IP bloqueado, mesmo com a palavra-passe certa.
  *
  * Prioridade 100: o WordPress ignora um WP_Error devolvido antes da verificação da palavra-passe (20).
  */
 function ltl_recusar( $user, $username ) {
-	$chave = ltl_chave_atual();
-	if ( '' === (string) $username || '' === $chave || (int) get_transient( $chave ) < LTL_MAX ) {
+	if ( '' === (string) $username || ! ltl_bloqueado() ) {
 		return $user;
 	}
-	return new WP_Error( 'ltl_bloqueado', 'Demasiadas tentativas falhadas. Tente de novo dentro de 15 minutos.' );
+	return new WP_Error( 'ltl_bloqueado', LTL_AVISO );
 }
 add_filter( 'authenticate', 'ltl_recusar', 100, 2 );
+
+/**
+ * Mostra o aviso mesmo nos sites que trocam os erros de login por uma mensagem genérica.
+ */
+function ltl_mostrar_aviso( $erros ) {
+	return ltl_bloqueado() ? LTL_AVISO : $erros;
+}
+add_filter( 'login_errors', 'ltl_mostrar_aviso', PHP_INT_MAX );
 
 /**
  * Conta uma falha. As tentativas feitas durante o bloqueio não contam, por isso não o prolongam.

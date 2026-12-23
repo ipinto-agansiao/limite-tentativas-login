@@ -24,9 +24,11 @@ $ips = array( '203.0.113.1', '203.0.113.2', '2001:db8:1:1::1', '2001:db8:1:2::1'
 try {
 	foreach ( range( 1, 4 ) as $i ) { $codigo( $ips[0], $u, 'errada' ); }
 	$ver( '4 falhas: a palavra-passe certa entra', 'entrou' === $codigo( $ips[0], $u, $p ) );
+	$ver( 'sem bloqueio, o aviso nao aparece', LTL_AVISO !== apply_filters( 'login_errors', 'x' ) );
 	$c = $codigo( $ips[0], $u, 'errada' );
 	$ver( 'a 5.a falha ainda da o erro normal', 'incorrect_password' === $c );
 	$ver( 'depois de 5, a palavra-passe certa e recusada', 'ltl_bloqueado' === $codigo( $ips[0], $u, $p ) );
+	$ver( 'bloqueado, o aviso aparece', LTL_AVISO === apply_filters( 'login_errors', 'x' ) );
 	$codigo( $ips[0], $u, 'errada' );
 	$ver( 'tentativas durante o bloqueio nao contam', 5 === (int) get_transient( ltl_chave( $ips[0] ) ) );
 	if ( ! $cache ) {
